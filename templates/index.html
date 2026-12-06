@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laboratorio Web: Race Condition & Multi-Endpoint</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --bg: #0f172a;
+            --card: #1e293b;
+            --border: #334155;
+            --text: #f8fafc;
+            --muted: #94a3b8;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --warn: #d97706;
+            --success: #10b981;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 24px 16px;
+        }
+        .wrap { max-width: 1160px; margin: auto; }
+        .top {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 20px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px 20px;
+        }
+        .top h1 { margin: 0; font-size: 1.4rem; display: flex; align-items: center; gap: 10px; }
+        .top small { color: var(--muted); display: block; margin-top: 4px; }
+        .actions-top { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        .badge {
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 12.5px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .badge.vuln { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid #ef4444; }
+        .badge.safe { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; border: 1px solid #10b981; }
+        a.btn, button {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 9px 14px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: 600;
+            text-decoration: none;
+            font-size: 13px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: 0.2s;
+        }
+        a.btn:hover, button:hover { background: var(--primary-hover); }
+        button.warn { background: var(--warn); color: #fff; }
+        button.success { background: var(--success); }
+        button.gray { background: #475569; }
+        
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 18px; margin-bottom: 20px; }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+        .card h3 { margin: 0 0 12px 0; color: #38bdf8; font-size: 1.05rem; display: flex; align-items: center; gap: 8px; }
+        
+        .status-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px dashed #334155; font-size: 14px; }
+        .prod { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #334155; gap: 10px; }
+        
+        .btn-group { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+        .last-resp {
+            margin-top: 12px;
+            background: #020617;
+            border: 1px solid #1e293b;
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-family: Consolas, Monaco, monospace;
+            font-size: 12px;
+            color: #cbd5e1;
+            white-space: pre-wrap;
+            max-height: 110px;
+            overflow-y: auto;
+        }
+        
+        .table-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+        .table-wrap { max-height: 430px; overflow: auto; border: 1px solid #334155; border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        th, td { padding: 9px 10px; border-bottom: 1px solid #293548; text-align: left; vertical-align: top; }
+        th { background: #0b1120; color: var(--muted); position: sticky; top: 0; z-index: 1; }
+        code { background: #0f172a; padding: 2px 6px; border-radius: 4px; color: #93c5fd; }
+        .tag-burp { background: rgba(249, 115, 22, 0.18); color: #fdba74; border: 1px solid #f97316; padding: 2px 7px; border-radius: 5px; font-weight: 600; white-space: nowrap; }
+        .tag-web { background: rgba(59, 130, 246, 0.18); color: #93c5fd; border: 1px solid #3b82f6; padding: 2px 7px; border-radius: 5px; font-weight: 600; white-space: nowrap; }
+        .st-ok { color: #34d399; font-weight: 700; }
+        .st-err { color: #f87171; font-weight: 700; }
+        .st-pend { color: #fbbf24; font-weight: 700; }
+    </style>
+</head>
+<body>
+<div class="wrap">
+    <div class="top">
+        <div>
+            <h1><i class="fa-solid fa-flask-vial" style="color:#38bdf8;"></i> Laboratorio Web: Race Condition & Multi-Endpoint</h1>
+            <small id="pollStatus">Conectando con /api/traffic...</small>
+        </div>
+        <div class="actions-top">
+            <span id="modeBadge" class="badge vuln">Cargando...</span>
+            <a href="/guide" class="btn"><i class="fa-solid fa-book-open"></i> Guía Interactiva</a>
+        </div>
+    </div>
+
+    <div class="grid">
+        <div class="card">
+            <h3><i class="fa-solid fa-gauge-high"></i> Estado Actual y Acciones</h3>
+            <div id="statusBox">Cargando estado...</div>
+            
+            <div class="btn-group">
+                <button onclick="hitEndpoint('/attack/coupon')"><i class="fa-solid fa-ticket"></i> Enviar Cupón</button>
+                <button class="success" onclick="doCheckout()"><i class="fa-solid fa-credit-card"></i> Pagar (Checkout)</button>
+                <button class="warn" onclick="hitEndpoint('/attack/multi_endpoint')"><i class="fa-solid fa-shuffle"></i> Ataque Multi-Endpoint</button>
+                <button class="gray" onclick="resetLab()"><i class="fa-solid fa-rotate-left"></i> Resetear Todo</button>
+            </div>
+            <div class="last-resp" id="lastRespBox">Última respuesta: ninguna aún.</div>
+        </div>
+
+        <div class="card">
+            <h3><i class="fa-solid fa-store"></i> Productos</h3>
+            <div id="productsBox">Cargando productos...</div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="table-header">
+            <h3 style="margin:0;"><i class="fa-solid fa-wave-square"></i> Monitor de Tráfico en Vivo (<span id="trafficCount">0</span>)</h3>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button class="gray" onclick="refreshAll()"><i class="fa-solid fa-arrows-rotate"></i> Actualizar</button>
+                <button class="gray" onclick="clearTraffic()"><i class="fa-solid fa-trash"></i> Limpiar</button>
+            </div>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Hora UTC</th>
+                        <th>Origen</th>
+                        <th>Método</th>
+                        <th>Ruta</th>
+                        <th>Status</th>
+                        <th>Latencia</th>
+                        <th>IP</th>
+                        <th>Respuesta / Body</th>
+                    </tr>
+                </thead>
+                <tbody id="trafficBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+function setLastResponse(title, payload) {
+    const box = document.getElementById("lastRespBox");
+    box.textContent = `${title}:\n${typeof payload === "string" ? payload : JSON.stringify(payload, null, 2)}`;
+}
+
+async function loadStatusAndProducts() {
+    try {
+        const [stRes, prRes] = await Promise.all([
+            fetch("/api/status", { cache: "no-store" }),
+            fetch("/api/products", { cache: "no-store" })
+        ]);
+        const st = await stRes.json();
+        const pr = await prRes.json();
+
+        const badge = document.getElementById("modeBadge");
+        if (st.protected_mode) {
+            badge.innerHTML = '<i class="fa-solid fa-shield-halved"></i> PROTEGIDO (Parche Activo)';
+            badge.className = "badge safe";
+        } else {
+            badge.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> VULNERABLE';
+            badge.className = "badge vuln";
+        }
+
+        const cartItemsText = st.cart && st.cart.length
+            ? st.cart.map(i => `${i.name} ($${i.price})`).join(", ")
+            : "vacío";
+
+        document.getElementById("statusBox").innerHTML = `
+            <div class="status-row"><span>Saldo tienda:</span><strong>$${Number(st.saldo_tienda).toFixed(2)}</strong></div>
+            <div class="status-row"><span>Carrito (${st.cart.length}):</span><strong>${cartItemsText}</strong></div>
+            <div class="status-row"><span>Cupón usado:</span><strong>${st.coupon_used}</strong></div>
+            <div class="status-row"><span>Ventana race:</span><strong>${st.race_window_ms} ms</strong></div>
+        `;
+
+        document.getElementById("productsBox").innerHTML = pr.map(p => `
+            <div class="prod">
+                <div>
+                    <strong>${p.name}</strong>
+                    <div style="color:#94a3b8; font-size:12.5px;">ID: ${p.id} — $${Number(p.price).toFixed(2)}</div>
+                </div>
+                <button onclick="addToCart(${p.id})"><i class="fa-solid fa-cart-plus"></i> Añadir</button>
+            </div>
+        `).join("");
+    } catch (err) {
+        document.getElementById("pollStatus").textContent = "Error al consultar /api/status: " + err.message;
+    }
+}
+
+async function addToCart(productId) {
+    const res = await fetch("/api/cart/add", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ product_id: productId })
+    });
+    const data = await res.json();
+    setLastResponse(`POST /api/cart/add (${res.status})`, data);
+    refreshAll();
+}
+
+async function doCheckout() {
+    const res = await fetch("/api/checkout", {
+        method: "POST",
+        cache: "no-store"
+    });
+    const data = await res.json();
+    setLastResponse(`POST /api/checkout (${res.status})`, data);
+    refreshAll();
+}
+
+async function hitEndpoint(path) {
+    const res = await fetch(path, { cache: "no-store" });
+    const data = await res.json();
+    setLastResponse(`GET ${path} (${res.status})`, data);
+    refreshAll();
+}
+
+async function resetLab() {
+    const res = await fetch("/api/reset", { method: "POST" });
+    const data = await res.json();
+    setLastResponse(`POST /api/reset (${res.status})`, data);
+    refreshAll();
+}
+
+async function clearTraffic() {
+    await fetch("/api/traffic/clear", { method: "POST" });
+    refreshAll();
+}
+
+function formatStatus(code) {
+    if (code === null || code === undefined) return '<span class="st-pend">PEND</span>';
+    if (code >= 200 && code < 300) return `<span class="st-ok">${code}</span>`;
+    return `<span class="st-err">${code}</span>`;
+}
+
+function escapeHtml(str) {
+    return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+}
+
+async function refreshTraffic() {
+    try {
+        const res = await fetch("/api/traffic", { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        document.getElementById("trafficCount").textContent = data.count ?? 0;
+        
+        const tbody = document.getElementById("trafficBody");
+        const logs = data.logs || [];
+
+        if (!logs.length) {
+            tbody.innerHTML = '<tr><td colspan="8" style="color:#94a3b8; text-align:center;">Sin peticiones registradas. Juega con la tienda o usa Burp Suite.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = logs.map(item => {
+            const isBurp = (item.source || "").toLowerCase().includes("burp") ||
+                           (item.source || "").toLowerCase().includes("herramienta");
+            const tagClass = isBurp ? "tag-burp" : "tag-web";
+            const latency = (item.duration_ms !== null && item.duration_ms !== undefined)
+                ? `${item.duration_ms} ms` : "-";
+            const detail = item.response_preview || item.body || "-";
+
+            return `
+                <tr>
+                    <td>${escapeHtml(item.timestamp)}</td>
+                    <td><span class="${tagClass}">${escapeHtml(item.source)}</span></td>
+                    <td><strong>${escapeHtml(item.method)}</strong></td>
+                    <td><code>${escapeHtml(item.path)}</code></td>
+                    <td>${formatStatus(item.status)}</td>
+                    <td>${escapeHtml(latency)}</td>
+                    <td>${escapeHtml(item.client_ip || "-")}</td>
+                    <td><code>${escapeHtml(detail)}</code></td>
+                </tr>
+            `;
+        }).join("");
+    } catch (err) {
+        console.error(err);
+    }
+}
+
+function refreshAll() {
+    loadStatusAndProducts();
+    refreshTraffic();
+}
+
+refreshAll();
+setInterval(refreshTraffic, 1000);
+</script>
+</body>
+</html>
