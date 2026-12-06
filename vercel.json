@@ -1,6 +1,18 @@
 {
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/templates/index.html"
+    },
+    {
+      "source": "/index.html",
+      "destination": "/templates/index.html"
+    },
+    {
+      "source": "/guide.html",
+      "destination": "/templates/guide.html"
+    },
+    {
       "source": "/api/:path*",
       "destination": "https://telefonia-meggan.onrender.com/api/:path*"
     },
