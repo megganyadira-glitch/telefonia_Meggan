@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://telefonia-meggan.onrender.com/api/:path*"
+    },
+    {
+      "source": "/attack/:path*",
+      "destination": "https://telefonia-meggan.onrender.com/attack/:path*"
+    }
+  ]
+}
