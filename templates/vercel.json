@@ -1,6 +1,9 @@
 {
-  "cleanUrls": true,
   "rewrites": [
+    {
+      "source": "/guide",
+      "destination": "/guide.html"
+    },
     {
       "source": "/api/:path*",
       "destination": "https://telefonia-meggan.onrender.com/api/:path*"
