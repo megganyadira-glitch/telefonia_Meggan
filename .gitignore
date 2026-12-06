@@ -1,0 +1,15 @@
+# Archivos de Python
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+
+# Archivos del sistema operativo
+.DS_Store
+Thumbs.db
+
+# Carpetas que son solo para tu informe local, no para la app web
+resultados/
+capturas/
+informe/
