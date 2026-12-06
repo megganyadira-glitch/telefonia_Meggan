@@ -1,24 +1,9 @@
 {
-  "rewrites": [
-    {
-      "source": "/",
-      "destination": "/templates/index.html"
-    },
-    {
-      "source": "/index.html",
-      "destination": "/templates/index.html"
-    },
-    {
-      "source": "/guide.html",
-      "destination": "/templates/guide.html"
-    },
-    {
-      "source": "/api/:path*",
-      "destination": "https://telefonia-meggan.onrender.com/api/:path*"
-    },
-    {
-      "source": "/attack/:path*",
-      "destination": "https://telefonia-meggan.onrender.com/attack/:path*"
-    }
+  "routes": [
+    { "src": "/api/(.*)", "dest": "https://telefonia-meggan.onrender.com/api/$1" },
+    { "src": "/attack/(.*)", "dest": "https://telefonia-meggan.onrender.com/attack/$1" },
+    { "src": "/guide.html", "dest": "/templates/guide.html" },
+    { "src": "/index.html", "dest": "/templates/index.html" },
+    { "src": "/", "dest": "/templates/index.html" }
   ]
 }
