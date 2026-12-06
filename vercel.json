@@ -1,8 +1,12 @@
 {
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/templates/index.html"
+    },
+    {
       "source": "/guide",
-      "destination": "/guide.html"
+      "destination": "/templates/guide.html"
     },
     {
       "source": "/api/:path*",
