@@ -187,5 +187,7 @@ def reset():
     return jsonify({"status": "RESET"}), 200
 
 if __name__ == "__main__":
-    print("Iniciando servidor Waitress en el puerto 5000...")
-    serve(app, host="0.0.0.0", port=5000, threads=50)
+    # Render asigna el puerto dinámicamente. Usamos 5000 por defecto si estamos en local.
+    port = int(os.environ.get("PORT", 5000))
+    print(f"Iniciando servidor Waitress en el puerto {port}...")
+    serve(app, host="0.0.0.0", port=port, threads=50)
