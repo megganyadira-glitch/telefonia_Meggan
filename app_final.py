@@ -81,7 +81,7 @@ def clear_traffic():
 @app.route("/")
 def index(): return render_template("index.html")
 
-@app.route("/guide")
+@app.route("/guide.html")
 def guide(): return render_template("guide.html")
 
 # --- APIS DE LA TIENDA ---
